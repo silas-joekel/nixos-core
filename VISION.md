@@ -39,7 +39,6 @@ A host flake selects the public modules that machine needs. Modules already grou
 
 - GNOME as the first desktop module
 - optional disk encryption
-- install-time module selection written into the generated host flake
 - hostname reuse: reinstalling or replacing hardware with the same hostname reuses the existing private repo and regenerates hardware and disk config
 - locked flake inputs, so hosts can take core increments with `nix flake update`
 - private host-only modules for machine-specific setup
