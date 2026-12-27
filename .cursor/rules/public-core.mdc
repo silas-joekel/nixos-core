@@ -1,0 +1,15 @@
+---
+description: Keep nixos-core public, generic, and free of host inventory
+alwaysApply: true
+---
+
+# Public core
+
+This repository is public. Follow `AGENTS.md`.
+
+- Put shared modules, the installer, templates, and public docs here.
+- Keep hostname, user, disk, hardware, selected modules, and host-only modules in the private host repo.
+- Do not add machine inventories, serials, disk IDs, IPs, passwords, or private host file contents.
+- Do not document specific machines or other private setup details.
+- Prove shared changes on the VM lab host, then open a core pull request.
+- Do not commit a local `path:` override of `nixos-core` in any host flake.
