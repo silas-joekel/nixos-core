@@ -22,6 +22,7 @@ nixos-config-<hostname> (private)
 - `nixosModules.gnome`
 - `nixosModules.common`
 - `nixosModules.web-dev`
+- `nixosModules.dev`
 - `nixosModules.gaming`
 - `nixosModules.default` (core)
 - `packages.x86_64-linux.installer`

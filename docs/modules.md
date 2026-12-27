@@ -24,6 +24,8 @@ Path: `modules/desktop/gnome.nix`
 
 First desktop target: GDM, GNOME, German keyboard layout, printing, Avahi, PipeWire, and a small set of GNOME tools.
 
+The module keeps Files, Console, Text Editor, Calculator, Image Viewer, Document Viewer, Disk Usage Analyzer, System Monitor, Disks, Logs, and Passwords and Keys. It leaves out the extra GNOME apps such as Epiphany, Calendar, Contacts, Maps, Music, Weather, and Tour. The dock starts with Files, Console, and Text Editor.
+
 Later desktop experiments should become additional modules, not changes to `core`.
 
 ## `common`
@@ -37,6 +39,16 @@ Everyday desktop apps and the firewall openings those apps need.
 Path: `modules/web-dev/default.nix`
 
 Web development tools.
+
+## `dev`
+
+Path: `modules/dev/default.nix`
+
+Shared development tools: Git LFS, Docker and Docker Compose, Node.js 22, pnpm, Nx, Java 21, Maven, Python, uv, mise, and pre-commit. Git itself stays in `core`.
+
+The host flake adds the login user to the `docker` group. This module enables the Docker daemon and does not choose that user.
+
+`nx` runs a project-local Nx binary when one is present. Otherwise it runs Nx through `pnpm dlx`.
 
 ## `gaming`
 

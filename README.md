@@ -18,6 +18,7 @@ Current modules:
 | `nixosModules.gnome` | `modules/desktop/gnome.nix` | GNOME desktop, printing, PipeWire |
 | `nixosModules.common` | `modules/common` | Everyday desktop apps |
 | `nixosModules.web-dev` | `modules/web-dev` | Web development tools |
+| `nixosModules.dev` | `modules/dev` | Shared development tools |
 | `nixosModules.gaming` | `modules/gaming` | Gaming tools |
 
 A host flake imports `core` plus whichever optional modules that machine needs. Extra modules that must stay private live in the host repo, not here.
