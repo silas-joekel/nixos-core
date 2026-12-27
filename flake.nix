@@ -33,7 +33,7 @@
     # 2. Definition der Custom ISO
     # Bauen mit: nix build .#installer
     packages.x86_64-linux.installer = nixos-generators.nixosGenerate {
-      pkgs = nixpkgs.legacyPackages.x86_64-linux;
+      system = "x86_64-linux";
       format = "install-iso"; # Hier definierst du das Format
       
       specialArgs = { inherit inputs; };
