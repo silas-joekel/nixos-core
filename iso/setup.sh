@@ -102,6 +102,16 @@ enable_selected_modules() {
     done
 }
 
+seed_host_repo() {
+    local dest="$1"
+    cp /etc/nixos/templates/disko-config.nix "$dest/disko-config.nix"
+    cp /etc/nixos/templates/host-flake.nix "$dest/flake.nix"
+    sed -i "s/__HOSTNAME__/$HOSTNAME/g" "$dest/flake.nix"
+    sed -i "s/__USER__/$OS_USER/g" "$dest/flake.nix"
+    sed -i "s/__DISK__/$DISK/g" "$dest/flake.nix"
+    enable_selected_modules "$dest/flake.nix"
+}
+
 print_summary() {
     echo -e "\n\n📝 ZUSAMMENFASSUNG:"
     echo "----------------------------------------------------"
@@ -174,13 +184,8 @@ setup_nix() {
     if ! git clone "$REPO_URL" "/tmp/$REPO_NAME"; then
     	echo "Repo for host $HOSTNAME not found."
     	mkdir -p /tmp/$REPO_NAME
-    	cp /etc/nixos/templates/disko-config.nix /tmp/$REPO_NAME/disko-config.nix
-    	cp /etc/nixos/templates/host-flake.nix /tmp/$REPO_NAME/flake.nix
-        sed -i "s/__HOSTNAME__/$HOSTNAME/g" /tmp/$REPO_NAME/flake.nix
-        sed -i "s/__USER__/$OS_USER/g" /tmp/$REPO_NAME/flake.nix
-        sed -i "s/__DISK__/$DISK/g" /tmp/$REPO_NAME/flake.nix
-        enable_selected_modules "/tmp/$REPO_NAME/flake.nix"
-        
+        seed_host_repo "/tmp/$REPO_NAME"
+
         git init "/tmp/$REPO_NAME"
         git -C "/tmp/$REPO_NAME" add .
         git -C "/tmp/$REPO_NAME" commit -m "Initial setup for $HOSTNAME with nix-core modules"
@@ -195,6 +200,10 @@ setup_nix() {
         fi
     else
     	echo "Repo $REPO_NAME has been cloned successfully."
+        if [[ ! -f "/tmp/$REPO_NAME/flake.nix" ]]; then
+            echo "Repository enthält keine flake.nix, schreibe Host-Template..."
+            seed_host_repo "/tmp/$REPO_NAME"
+        fi
     fi
 
     sudo mv /tmp/hardware-configuration.nix /tmp/$REPO_NAME/hardware-configuration.nix
