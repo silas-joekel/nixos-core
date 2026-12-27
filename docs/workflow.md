@@ -57,7 +57,7 @@ Then rebuild from that repo. Shared behavior still belongs in `nixos-core`.
 1. Build or reuse the installer ISO from public core.
 2. Boot the ISO. The graphical installer opens full screen.
 3. Choose hostname, passwords, disk, encryption, and optional modules. `core` is always enabled.
-4. Choose GitHub, GitLab, Bitbucket, or Local. The installer creates a private `nixos-config-<hostname>` repo if it does not exist. GitHub repos can be created during install. GitLab and Bitbucket need the empty private repo to exist first. Local keeps the host repo only on the installed machine and skips Git authentication. A Local repo is not restored after the disk is wiped.
+4. Choose GitHub, GitLab, Bitbucket, or Local. The installer creates a private `nixos-config-<hostname>` repo if it does not exist. GitHub repos can be created during install. GitLab and Bitbucket need the empty private repo to exist first. For GitLab and Bitbucket, the SSH screen shows a QR code of the public key. Bitbucket also shows a QR code for the SSH keys settings page. Scan those from a phone that is logged into the Git account, then paste the key. Local keeps the host repo only on the installed machine and skips Git authentication. A Local repo is not restored after the disk is wiped.
 5. The generated host repo includes `flake.lock`.
 6. After first boot, continue from the host repo on the machine.
 

@@ -19,6 +19,9 @@ from gi.repository import Gdk, GLib, Gtk
 PUBLIC_MODULES = ("gnome", "common", "web-dev", "gaming")
 ANSWERS_PATH = Path("/tmp/nixos-installer-answers")
 BACKEND = os.environ.get("INSTALL_BACKEND", "install-backend")
+BITBUCKET_SSH_KEYS_URL = "https://bitbucket.org/account/settings/ssh-keys/"
+PUBKEY_QR_PATH = Path("/tmp/installer-pubkey-qr.png")
+BITBUCKET_QR_PATH = Path("/tmp/installer-bitbucket-qr.png")
 DEFAULTS = {
     "OS_USER": "silas",
     "USER_PASS": "asdf",
@@ -54,6 +57,24 @@ def provider_base_url(provider: str) -> str:
         "GitLab": "gitlab.com",
         "Bitbucket": "ssh.bitbucket.org",
     }[provider]
+
+
+def write_qr(text: str, path: Path) -> None:
+    subprocess.run(
+        ["qrencode", "-o", str(path), "-s", "8", "-m", "2", "-l", "M", text],
+        check=True,
+    )
+
+
+def qr_column(title: str, picture: Gtk.Picture) -> Gtk.Box:
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    label = Gtk.Label(label=title, xalign=0)
+    picture.set_size_request(220, 220)
+    picture.set_can_shrink(False)
+    picture.add_css_class("qr")
+    box.append(label)
+    box.append(picture)
+    return box
 
 
 class InstallerWizard(Gtk.Application):
@@ -231,14 +252,22 @@ class InstallerWizard(Gtk.Application):
     def build_ssh_page(self) -> Gtk.Widget:
         page, card = self.page_shell(
             "SSH key",
-            "Add this public key to the Git account, then wait until authentication succeeds.",
+            "Scan the QR codes with a phone that is logged into the Git account, add the public key, then wait until authentication succeeds.",
         )
         self.ssh_status = Gtk.Label(xalign=0, wrap=True)
         card.append(self.ssh_status)
+        self.qr_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=24)
+        self.pubkey_qr = Gtk.Picture()
+        self.bitbucket_qr = Gtk.Picture()
+        self.pubkey_qr_box = qr_column("Public key", self.pubkey_qr)
+        self.bitbucket_qr_box = qr_column("Bitbucket SSH keys", self.bitbucket_qr)
+        self.qr_box.append(self.pubkey_qr_box)
+        self.qr_box.append(self.bitbucket_qr_box)
+        card.append(self.qr_box)
         self.pubkey_view = Gtk.TextView()
         self.pubkey_view.set_editable(False)
         self.pubkey_view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
-        self.pubkey_view.set_size_request(-1, 90)
+        self.pubkey_view.set_size_request(-1, 64)
         self.pubkey_view.add_css_class("mono")
         card.append(self.pubkey_view)
         self.fingerprint_label = Gtk.Label(xalign=0, wrap=True)
@@ -500,7 +529,17 @@ class InstallerWizard(Gtk.Application):
         )
 
     def prepare_ssh_page(self) -> None:
-        self.github_button.set_visible(self.state["PROVIDER"] == "GitHub")
+        provider = self.state["PROVIDER"]
+        self.github_button.set_visible(provider == "GitHub")
+        self.pubkey_qr_box.set_visible(provider in ("GitLab", "Bitbucket"))
+        self.bitbucket_qr_box.set_visible(provider == "Bitbucket")
+        self.qr_box.set_visible(provider in ("GitLab", "Bitbucket"))
+        if provider == "Bitbucket":
+            try:
+                write_qr(BITBUCKET_SSH_KEYS_URL, BITBUCKET_QR_PATH)
+                self.bitbucket_qr.set_filename(str(BITBUCKET_QR_PATH))
+            except (OSError, subprocess.CalledProcessError) as error:
+                self.ssh_status.set_text(f"Could not create the Bitbucket QR code: {error}")
         self.ssh_status.set_text("Generating SSH key...")
         self.auth_poll_id += 1
         poll_id = self.auth_poll_id
@@ -517,9 +556,17 @@ class InstallerWizard(Gtk.Application):
             GLib.idle_add(self.ssh_status.set_text, error.stderr or str(error))
 
     def show_key_info(self, info: dict[str, str]) -> None:
+        pubkey = info.get("PUBKEY", "")
         buffer = self.pubkey_view.get_buffer()
-        buffer.set_text(info.get("PUBKEY", ""))
+        buffer.set_text(pubkey)
         self.fingerprint_label.set_text(info.get("FINGERPRINT", ""))
+        if self.state["PROVIDER"] in ("GitLab", "Bitbucket") and pubkey:
+            try:
+                write_qr(pubkey, PUBKEY_QR_PATH)
+                self.pubkey_qr.set_filename(str(PUBKEY_QR_PATH))
+            except (OSError, subprocess.CalledProcessError) as error:
+                self.ssh_status.set_text(f"Could not create the public key QR code: {error}")
+                return
         self.ssh_status.set_text("Add the key to the Git account. Waiting for authentication...")
 
     def poll_auth(self, poll_id: int) -> None:
