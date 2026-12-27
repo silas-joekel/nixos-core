@@ -1,0 +1,50 @@
+# Architecture
+
+Three layers. Public core stays generic. Private host repos hold machine identity.
+
+```text
+nixos-core (public)
+  modules/          shared NixOS modules
+  iso/              installer ISO, scripts, templates
+  flake.nix         nixosModules + installer package
+
+nixos-config-<hostname> (private)
+  flake.nix         host flake, selected modules, optional host-only modules
+  hardware-configuration.nix
+  disko-config.nix
+```
+
+## Public core
+
+`flake.nix` exports:
+
+- `nixosModules.core`
+- `nixosModules.gnome`
+- `nixosModules.common`
+- `nixosModules.web-dev`
+- `nixosModules.gaming`
+- `nixosModules.default` (core)
+- `packages.x86_64-linux.installer`
+
+`core` is the baseline every host imports. Other public modules are optional and chosen per machine.
+
+The installer ISO includes `modules/core`, `iso/default.nix`, and the templates in `iso/templates/`. `iso/setup.sh` creates or clones `nixos-config-<hostname>` as a private repo.
+
+## Private host repo
+
+A host flake:
+
+- pins `nixpkgs`, `disko`, and `nixos-core`
+- imports Disko, hardware config, `nixos-core.nixosModules.core`, and the selected public modules
+- defines the user and hostname
+- may import extra modules from the same private repo
+
+Host-only modules live in the private host repo and are not public.
+
+## Hostname identity
+
+The hostname names the private repo. Reinstalling or replacing hardware with the same hostname reuses that repo. Hardware and disk config are regenerated for the current machine. The selected modules and host-only setup stay with the hostname.
+
+## VM lab
+
+One VM host is enough. Shared module work is tried there before it is proposed to public core. The lab host is still a private host repo; it is not part of this public repository.
