@@ -22,6 +22,7 @@
       gnome = import ./modules/desktop/gnome.nix;
       common = import ./modules/common;
       web-dev = import ./modules/web-dev;
+      dev = import ./modules/dev;
       gaming = import ./modules/gaming;
       
       default = { ... }: {

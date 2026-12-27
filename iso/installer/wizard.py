@@ -16,7 +16,7 @@ gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, GLib, Gtk
 
 
-PUBLIC_MODULES = ("gnome", "common", "web-dev", "gaming")
+PUBLIC_MODULES = ("gnome", "common", "web-dev", "dev", "gaming")
 ANSWERS_PATH = Path("/tmp/nixos-installer-answers")
 BACKEND = os.environ.get("INSTALL_BACKEND", "install-backend")
 BITBUCKET_SSH_KEYS_URL = "https://bitbucket.org/account/settings/ssh-keys/"

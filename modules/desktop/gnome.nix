@@ -4,6 +4,32 @@
   services.displayManager.gdm.enable = true;
   services.desktopManager.gnome.enable = true;
 
+  # Keep the desktop usable and leave out the extra GNOME apps.
+  environment.gnome.excludePackages = with pkgs; [
+    epiphany
+    gnome-calendar
+    gnome-contacts
+    gnome-maps
+    gnome-music
+    gnome-weather
+    gnome-clocks
+    gnome-characters
+    gnome-connections
+    gnome-tour
+    decibels
+    showtime
+    snapshot
+    simple-scan
+    yelp
+    gnome-font-viewer
+  ];
+
+  services.desktopManager.gnome.extraGSettingsOverrides = ''
+    [org.gnome.shell]
+    favorite-apps=['org.gnome.Nautilus.desktop', 'org.gnome.Console.desktop', 'org.gnome.TextEditor.desktop']
+  '';
+
+
   services.xserver = {
     enable = true;
     xkb.layout = "de";

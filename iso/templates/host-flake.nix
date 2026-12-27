@@ -23,6 +23,7 @@
         #nixos-core.nixosModules.gnome
         #nixos-core.nixosModules.common
         #nixos-core.nixosModules.web-dev
+        #nixos-core.nixosModules.dev
         #nixos-core.nixosModules.gaming
 
         ({ pkgs, ... }: {
