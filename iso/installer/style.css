@@ -1,0 +1,41 @@
+window {
+  background: #1e1e2e;
+  color: #cdd6f4;
+}
+
+.wizard {
+  padding: 32px;
+}
+
+.title {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.subtitle {
+  font-size: 15px;
+  color: #a6adc8;
+}
+
+.card {
+  background: #313244;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.status-ok {
+  color: #a6e3a1;
+}
+
+.status-bad {
+  color: #f38ba8;
+}
+
+.mono {
+  font-family: monospace;
+}
+
+.log {
+  font-family: monospace;
+  font-size: 12px;
+}

@@ -15,7 +15,7 @@
       specialArgs = { inherit inputs; };
       modules = [
         disko.nixosModules.disko
-        (import ./disko-config.nix { device = "/dev/__DISK__"; password = null; })
+        (import ./disko-config.nix { device = "/dev/__DISK__"; password = null; encrypt = __ENCRYPT__; })
 
         ./hardware-configuration.nix
 

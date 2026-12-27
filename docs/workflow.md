@@ -55,20 +55,25 @@ Then rebuild from that repo. Shared behavior still belongs in `nixos-core`.
 ## Install a new machine
 
 1. Build or reuse the installer ISO from public core.
-2. Boot the ISO and run the installer.
-3. Choose hostname, passwords, disk, and optional modules. `core` is always enabled.
-4. The installer creates a private `nixos-config-<hostname>` repo if it does not exist.
-5. After first boot, continue from the cloned host repo on the machine.
+2. Boot the ISO. The graphical installer opens full screen.
+3. Choose hostname, passwords, disk, encryption, and optional modules. `core` is always enabled.
+4. Choose GitHub, GitLab, Bitbucket, or Local. The installer creates a private `nixos-config-<hostname>` repo if it does not exist. GitHub repos can be created during install. GitLab and Bitbucket need the empty private repo to exist first. Local keeps the host repo only on the installed machine and skips Git authentication. A Local repo is not restored after the disk is wiped.
+5. The generated host repo includes `flake.lock`.
+6. After first boot, continue from the host repo on the machine.
+
+A plain recovery shell stays available on another virtual terminal.
 
 ## Reuse a hostname
 
-If `nixos-config-<hostname>` already exists, the installer clones it instead of creating a new repo. The current intended result is:
+If `nixos-config-<hostname>` already exists, GitHub, GitLab, and Bitbucket clone it after Git authentication. Local reuses a host repo that is already on the installer. The module screen starts with the public modules that repo already enables. The user can still change that selection.
 
-- keep the existing private host repo
-- regenerate hardware config for the current machine
-- regenerate disk config for the current machine
+On reuse the installer:
 
-The installer currently refreshes hardware config on reuse. Disk config regeneration is still a follow-up.
+- keeps the existing private host repo, including host-only modules
+- regenerates hardware config for the current machine
+- regenerates disk config for the current disk and encryption choice
+- updates only the public module lines to match the final selection
+- refreshes `flake.lock`
 
 ## What not to put in public core
 
