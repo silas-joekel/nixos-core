@@ -7,7 +7,7 @@ Each machine keeps its identity in a **private** host repository named `nixos-co
 ## What lives here
 
 - `modules/` — reusable NixOS modules exported by the flake
-- `iso/` — installer ISO module, scripts, and host templates
+- `iso/` — graphical installer ISO, install backend, and host templates
 - `flake.nix` — module exports and `packages.x86_64-linux.installer`
 
 Current modules:
@@ -24,7 +24,7 @@ A host flake imports `core` plus whichever optional modules that machine needs. 
 
 ## Build the installer
 
-On a NixOS machine with flakes enabled:
+Booting the ISO opens a graphical installer. On a NixOS machine with flakes enabled:
 
 ```bash
 nix build .#installer

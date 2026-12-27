@@ -49,7 +49,6 @@
         ({ pkgs, ... }: {
           environment.systemPackages = [
             pkgs.git
-            pkgs.fzf
             pkgs.gh
             pkgs.disko
           ];

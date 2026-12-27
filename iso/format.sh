@@ -56,7 +56,7 @@ print_summary() {
 format_disk() {
     echo "🏗️ Partitioniere /dev/$DISK..."
     echo "$DISK_PASS" > /tmp/disko_pass
-    sudo disko --mode zap_create_mount --argstr device "/dev/$DISK" --argstr password "/tmp/disko_pass" /etc/nixos/templates/disko-config.nix
+    sudo disko --mode zap_create_mount --argstr device "/dev/$DISK" --argstr password "/tmp/disko_pass" --arg encrypt true /etc/nixos/templates/disko-config.nix
 }
 
 main() {

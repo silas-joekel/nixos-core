@@ -50,9 +50,7 @@ Do not commit a local `path:` override of `nixos-core` in a host repo. Use that 
 
 Documented so they are not papered over by accident. Fix them in a dedicated change, not as a side effect of unrelated work.
 
-- Installer still has placeholder default passwords in `iso/setup.sh`
+- Installer still has placeholder default passwords in the graphical wizard
 - The ISO imports `modules/core`, which enables SSH with password authentication off
-- Disk encryption is currently mandatory in the Disko template
-- Same-hostname reuse currently refreshes hardware config, not disk config
-- Generated host repos do not yet get a `flake.lock` during install
 - GitHub host repos can be created by the installer; Bitbucket expects an existing private repo and workspace name
+- Local Git skips authentication and keeps the host repo only on the installed machine, for installer testing
