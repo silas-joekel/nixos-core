@@ -50,10 +50,9 @@ Do not commit a local `path:` override of `nixos-core` in a host repo. Use that 
 
 Documented so they are not papered over by accident. Fix them in a dedicated change, not as a side effect of unrelated work.
 
-- No `system.stateVersion` in core or the host template
 - Installer still has placeholder default passwords in `iso/setup.sh`
 - The ISO imports `modules/core`, which enables SSH with password authentication off
 - Disk encryption is currently mandatory in the Disko template
-- The host template leaves optional modules commented out instead of recording install-time selection
 - Same-hostname reuse currently refreshes hardware config, not disk config
-- `flake.lock` may be missing until someone runs `nix flake lock` on a Nix machine
+- Generated host repos do not yet get a `flake.lock` during install
+- GitHub host repos can be created by the installer; Bitbucket expects an existing private repo and workspace name

@@ -24,24 +24,34 @@ collect_inputs() {
     USER_PASS=${USER_PASS:-"asdf"}
     read -p "Hostname eingeben: " HOSTNAME
     HOSTNAME=${HOSTNAME:-"asdf"}
-    
+
     # Disk & encryption password
     select_disk
     echo -n "Festplatten-Passwort (LUKS): "
     read -s DISK_PASS && echo ""
     DISK_PASS=${DISK_PASS:-"asdf"}
-    
+
+    select_modules
+
     # Git Setup
     PROVIDER=$(select_option "Git-Provider wählen" "GitHub" "GitLab" "Bitbucket")
     
     case $PROVIDER in
         GitHub)  DEF_GIT="silas-joekel"; BASE_URL="github.com" ;;
         GitLab)  DEF_GIT=$OS_USER; BASE_URL="gitlab.com" ;;
-        *)       DEF_GIT=$OS_USER; BASE_URL="bitbucket.org" ;;
+        *)       DEF_GIT=""; BASE_URL="ssh.bitbucket.org" ;;
     esac
-    
-    read -p "$PROVIDER Username [$DEF_GIT]: " GIT_USER
-    GIT_USER=${GIT_USER:-$DEF_GIT}
+
+    if [[ "$PROVIDER" == "Bitbucket" ]]; then
+        read -p "Bitbucket Workspace: " GIT_USER
+        if [ -z "$GIT_USER" ]; then
+            echo "Bitbucket Workspace darf nicht leer sein."
+            exit 1
+        fi
+    else
+        read -p "$PROVIDER Username [$DEF_GIT]: " GIT_USER
+        GIT_USER=${GIT_USER:-$DEF_GIT}
+    fi
     REPO_NAME="nixos-config-$HOSTNAME"
     REPO_URL="git@$BASE_URL:$GIT_USER/$REPO_NAME.git"
     
@@ -79,6 +89,29 @@ select_disk() {
     fi
 }
 
+select_modules() {
+    echo "Optionale Module wählen (TAB für Mehrfachauswahl, ENTER zum Bestätigen):"
+    mapfile -t SELECTED_MODULES < <(printf "%s\n" gnome common web-dev gaming | fzf --multi --height 40% --prompt="> Module: " --layout=reverse || true)
+}
+
+enable_selected_modules() {
+    local flake_file="$1"
+    local module
+    for module in "${SELECTED_MODULES[@]}"; do
+        sed -i "s|#nixos-core.nixosModules.${module}|nixos-core.nixosModules.${module}|" "$flake_file"
+    done
+}
+
+seed_host_repo() {
+    local dest="$1"
+    cp /etc/nixos/templates/disko-config.nix "$dest/disko-config.nix"
+    cp /etc/nixos/templates/host-flake.nix "$dest/flake.nix"
+    sed -i "s/__HOSTNAME__/$HOSTNAME/g" "$dest/flake.nix"
+    sed -i "s/__USER__/$OS_USER/g" "$dest/flake.nix"
+    sed -i "s/__DISK__/$DISK/g" "$dest/flake.nix"
+    enable_selected_modules "$dest/flake.nix"
+}
+
 print_summary() {
     echo -e "\n\n📝 ZUSAMMENFASSUNG:"
     echo "----------------------------------------------------"
@@ -86,6 +119,7 @@ print_summary() {
     echo "User: $OS_USER"
     echo "User password: ********"
     echo "Hostname: $HOSTNAME"
+    echo "Module: core${SELECTED_MODULES[*]:+ ${SELECTED_MODULES[*]}}"
     echo "----------------------------------------------------"
     echo "-- DISK --------------------------------------------"
     echo "Festplatte: /dev/$DISK"
@@ -117,7 +151,13 @@ setup_git() {
         read -p "Hinterlege den Key bei $PROVIDER und drücke ENTER zum Testen..."
     fi
 
-    while ! ssh -i ~/.ssh/id_ed25519 -T -o ConnectTimeout=5 -o StrictHostKeyChecking=no git@$BASE_URL 2>&1 | grep -q "successfully authenticated"; do
+    case $PROVIDER in
+        GitHub)  AUTH_PATTERN="successfully authenticated" ;;
+        GitLab)  AUTH_PATTERN="Welcome to GitLab" ;;
+        *)       AUTH_PATTERN="logged in as|authenticated via ssh key|Shell access is disabled" ;;
+    esac
+
+    while ! ssh -i ~/.ssh/id_ed25519 -T -o ConnectTimeout=5 -o StrictHostKeyChecking=no git@$BASE_URL 2>&1 | grep -Eq "$AUTH_PATTERN"; do
         echo "⌛ Warte auf Authentifizierung bei $REPO_URL... (Retry in 5s)"
         sleep 5
     done
@@ -144,19 +184,26 @@ setup_nix() {
     if ! git clone "$REPO_URL" "/tmp/$REPO_NAME"; then
     	echo "Repo for host $HOSTNAME not found."
     	mkdir -p /tmp/$REPO_NAME
-    	cp /etc/nixos/templates/disko-config.nix /tmp/$REPO_NAME/disko-config.nix
-    	cp /etc/nixos/templates/host-flake.nix /tmp/$REPO_NAME/flake.nix
-        sed -i "s/__HOSTNAME__/$HOSTNAME/g" /tmp/$REPO_NAME/flake.nix
-        sed -i "s/__USER__/$OS_USER/g" /tmp/$REPO_NAME/flake.nix
-        sed -i "s/__DISK__/$DISK/g" /tmp/$REPO_NAME/flake.nix
-        
+        seed_host_repo "/tmp/$REPO_NAME"
+
         git init "/tmp/$REPO_NAME"
         git -C "/tmp/$REPO_NAME" add .
         git -C "/tmp/$REPO_NAME" commit -m "Initial setup for $HOSTNAME with nix-core modules"
-        echo "Creating private GitHub repository..."
-        gh repo create "$REPO_NAME" --private --source=/tmp/$REPO_NAME --remote=origin --push
+        if [[ "$PROVIDER" == "GitHub" ]]; then
+            echo "Creating private GitHub repository..."
+            gh repo create "$REPO_NAME" --private --source=/tmp/$REPO_NAME --remote=origin --push
+        else
+            echo "Lege das private Repository $REPO_NAME bei $PROVIDER an und drücke ENTER..."
+            read -r
+            git -C "/tmp/$REPO_NAME" remote add origin "$REPO_URL"
+            git -C "/tmp/$REPO_NAME" push -u origin main
+        fi
     else
     	echo "Repo $REPO_NAME has been cloned successfully."
+        if [[ ! -f "/tmp/$REPO_NAME/flake.nix" ]]; then
+            echo "Repository enthält keine flake.nix, schreibe Host-Template..."
+            seed_host_repo "/tmp/$REPO_NAME"
+        fi
     fi
 
     sudo mv /tmp/hardware-configuration.nix /tmp/$REPO_NAME/hardware-configuration.nix

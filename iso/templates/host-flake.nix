@@ -6,6 +6,7 @@
     disko.url = "github:nix-community/disko";
     disko.inputs.nixpkgs.follows = "nixpkgs";
     nixos-core.url = "github:silas-joekel/nixos-core";
+    nixos-core.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs = { self, nixpkgs, nixos-core, disko, ... }@inputs: {
@@ -15,24 +16,24 @@
       modules = [
         disko.nixosModules.disko
         (import ./disko-config.nix { device = "/dev/__DISK__"; password = null; })
-        
+
         ./hardware-configuration.nix
-        
+
         nixos-core.nixosModules.core
         #nixos-core.nixosModules.gnome
         #nixos-core.nixosModules.common
         #nixos-core.nixosModules.web-dev
         #nixos-core.nixosModules.gaming
-        
+
         ({ pkgs, ... }: {
           users.users.__USER__ = {
             isNormalUser = true;
             extraGroups = [ "wheel" "networkmanager" "video" ];
           };
           networking.hostName = "__HOSTNAME__";
+          system.stateVersion = "26.11";
         })
       ];
     };
   };
 }
-

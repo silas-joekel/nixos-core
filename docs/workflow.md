@@ -56,8 +56,9 @@ Then rebuild from that repo. Shared behavior still belongs in `nixos-core`.
 
 1. Build or reuse the installer ISO from public core.
 2. Boot the ISO and run the installer.
-3. The installer creates a private `nixos-config-<hostname>` repo if it does not exist.
-4. After first boot, continue from the cloned host repo on the machine.
+3. Choose hostname, passwords, disk, and optional modules. `core` is always enabled.
+4. The installer creates a private `nixos-config-<hostname>` repo if it does not exist.
+5. After first boot, continue from the cloned host repo on the machine.
 
 ## Reuse a hostname
 
