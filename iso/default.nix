@@ -42,7 +42,7 @@ let
       cp wizard.py style.css $out/share/installer-wizard/
       makeWrapper ${pythonEnv}/bin/python3 $out/bin/installer-wizard \
         --add-flags "$out/share/installer-wizard/wizard.py" \
-        --prefix PATH : ${lib.makeBinPath [ installBackend pkgs.foot pkgs.networkmanager pkgs.gh pkgs.git pkgs.openssh pkgs.fontconfig ]} \
+        --prefix PATH : ${lib.makeBinPath [ installBackend pkgs.foot pkgs.networkmanager pkgs.gh pkgs.git pkgs.openssh pkgs.fontconfig pkgs.qrencode ]} \
         --set INSTALL_BACKEND "${installBackend}/bin/install-backend" \
         --set FONTCONFIG_FILE "${pkgs.fontconfig.out}/etc/fonts/fonts.conf"
       runHook postInstall

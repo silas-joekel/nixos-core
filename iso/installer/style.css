@@ -35,6 +35,11 @@ window {
   font-family: monospace;
 }
 
+.qr {
+  background: #ffffff;
+  padding: 8px;
+}
+
 .log {
   font-family: monospace;
   font-size: 12px;

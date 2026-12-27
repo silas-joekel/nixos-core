@@ -28,7 +28,7 @@ nixos-config-<hostname> (private)
 
 `core` is the baseline every host imports. Other public modules are optional and chosen per machine.
 
-The installer ISO includes `modules/core`, `iso/default.nix`, and the templates in `iso/templates/`. Booting the ISO starts a graphical wizard. The install backend in `iso/setup.sh` creates or clones `nixos-config-<hostname>`. GitHub, GitLab, and Bitbucket keep that repo private on the Git host. Local keeps it only on the installed machine. Disk encryption is optional. A generated host repo receives a `flake.lock` during install.
+The installer ISO includes `modules/core`, `iso/default.nix`, and the templates in `iso/templates/`. Booting the ISO starts a graphical wizard. The install backend in `iso/setup.sh` creates or clones `nixos-config-<hostname>`. GitHub, GitLab, and Bitbucket keep that repo private on the Git host. GitLab and Bitbucket show a QR code of the generated public key so it can be added from a phone. Local keeps it only on the installed machine. Disk encryption is optional. A generated host repo receives a `flake.lock` during install.
 
 ## Private host repo
 
