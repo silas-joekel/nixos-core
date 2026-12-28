@@ -20,6 +20,7 @@ Current modules:
 | `nixosModules.web-dev` | `modules/web-dev` | Web development tools |
 | `nixosModules.dev` | `modules/dev` | Shared development tools |
 | `nixosModules.gaming` | `modules/gaming` | Gaming tools |
+| `nixosModules.virtualisation` | `modules/virtualisation` | Local virtual machines |
 
 A host flake imports `core` plus whichever optional modules that machine needs. Extra modules that must stay private live in the host repo, not here.
 

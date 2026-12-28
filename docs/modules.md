@@ -56,6 +56,14 @@ Path: `modules/gaming/default.nix`
 
 Gaming tools and Steam.
 
+## `virtualisation`
+
+Path: `modules/virtualisation/default.nix`
+
+Local virtual machines with KVM, libvirt, and virt-manager. The module enables the libvirt daemon, virt-manager, TPM emulation, and `virtiofsd` for shared folders. UEFI firmware comes from the QEMU package. It starts the default libvirt network and trusts `virbr0`.
+
+The host flake adds the login user to the `libvirtd` group. This module enables the daemon and does not choose that user.
+
 ## Adding a module
 
 1. Add `modules/<name>/default.nix` or another clear path under `modules/`.

@@ -24,6 +24,7 @@
       web-dev = import ./modules/web-dev;
       dev = import ./modules/dev;
       gaming = import ./modules/gaming;
+      virtualisation = import ./modules/virtualisation;
       
       default = { ... }: {
         imports = [ ./modules/core ];
