@@ -89,6 +89,7 @@ class InstallerWizard(Gtk.Application):
             "GIT_EMAIL": DEFAULTS["GIT_EMAIL"],
             "GIT_FULLNAME": DEFAULTS["GIT_FULLNAME"],
             "DISK": "",
+            "DISK_LABEL": "",
             "ENCRYPT": True,
             "DISK_PASS": DEFAULTS["DISK_PASS"],
             "MODULES": [],
@@ -288,11 +289,15 @@ class InstallerWizard(Gtk.Application):
     def build_disk_page(self) -> Gtk.Widget:
         page, card = self.page_shell(
             "Disk",
-            "The selected disk will be erased. Encryption is optional and enabled by default.",
+            "The selected disk will be erased. Encryption is optional and enabled by default. The list shows the disk model and the system already on the disk when that can be read.",
         )
         self.disk_dropdown = Gtk.DropDown.new_from_strings(["No disks found"])
         card.append(Gtk.Label(label="Target disk", xalign=0))
         card.append(self.disk_dropdown)
+        self.disk_details = Gtk.Label(xalign=0, wrap=True)
+        self.disk_details.add_css_class("mono")
+        card.append(self.disk_details)
+        self.disk_dropdown.connect("notify::selected", lambda *_: self.update_disk_details())
         refresh = Gtk.Button(label="Refresh disks")
         refresh.connect("clicked", lambda *_: self.refresh_disks())
         card.append(refresh)
@@ -642,6 +647,17 @@ class InstallerWizard(Gtk.Application):
         self.disk_dropdown.set_model(Gtk.StringList.new(model_items))
         if disks:
             self.disk_dropdown.set_selected(0)
+        self.update_disk_details()
+
+    def update_disk_details(self) -> None:
+        if not getattr(self, "disk_choices", None):
+            self.disk_details.set_text("No disk selected.")
+            return
+        selected = self.disk_dropdown.get_selected()
+        if selected >= len(self.disk_choices):
+            self.disk_details.set_text("No disk selected.")
+            return
+        self.disk_details.set_text(self.disk_choices[selected])
 
     def on_encrypt_toggled(self, button: Gtk.CheckButton) -> None:
         self.disk_pass_box.set_visible(button.get_active())
@@ -652,6 +668,7 @@ class InstallerWizard(Gtk.Application):
         selected = self.disk_dropdown.get_selected()
         disk_info = self.disk_choices[selected]
         self.state["DISK"] = disk_info.split()[0]
+        self.state["DISK_LABEL"] = disk_info
         self.state["ENCRYPT"] = self.encrypt_switch.get_active()
         if self.state["ENCRYPT"]:
             self.state["DISK_PASS"] = self.disk_pass_entry.get_text() or DEFAULTS["DISK_PASS"]
@@ -719,7 +736,7 @@ class InstallerWizard(Gtk.Application):
                             f"Repository: {self.repo_url()}",
                         ]
                     ),
-                    f"Disk: /dev/{self.state['DISK']}",
+                    f"Disk: {self.state.get('DISK_LABEL') or '/dev/' + self.state['DISK']}",
                     f"Encryption: {encryption}",
                     "The selected disk will be erased.",
                     f"Modules: core {modules}",
