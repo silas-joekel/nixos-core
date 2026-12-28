@@ -14,6 +14,8 @@ let
       pkgs.gnugrep
       pkgs.gnused
       pkgs.gawk
+      pkgs.hivex
+      pkgs.ntfs3g
       pkgs.disko
       pkgs.nix
       pkgs.nixos-install-tools

@@ -108,8 +108,246 @@ load_answers() {
     fi
 }
 
+have_cmd() {
+    command -v "$1" >/dev/null 2>&1
+}
+
+trim() {
+    local value="$1"
+    value="${value#"${value%%[![:space:]]*}"}"
+    value="${value%"${value##*[![:space:]]}"}"
+    printf '%s' "$value"
+}
+
+read_maybe_root() {
+    local path="$1"
+    if [[ -r "$path" ]]; then
+        cat "$path"
+    elif sudo -n test -r "$path" 2>/dev/null; then
+        sudo -n cat "$path"
+    fi
+}
+
+os_release_value() {
+    local file="$1"
+    local key="$2"
+    read_maybe_root "$file" | awk -F= -v key="$key" '
+        $1 == key {
+            value = substr($0, index($0, "=") + 1)
+            gsub(/^"/, "", value)
+            gsub(/"$/, "", value)
+            print value
+            exit
+        }
+    '
+}
+
+linux_identity() {
+    local root="$1"
+    local base os_name hostname
+    for base in "$root" "$root/root" "$root/@" "$root/@rootfs"; do
+        if [[ -f "$base/etc/os-release" ]] || sudo -n test -f "$base/etc/os-release" 2>/dev/null; then
+            os_name=$(os_release_value "$base/etc/os-release" PRETTY_NAME)
+            if [[ -z "$os_name" ]]; then
+                os_name=$(os_release_value "$base/etc/os-release" NAME)
+            fi
+            hostname=$(trim "$(read_maybe_root "$base/etc/hostname" || true)")
+            if [[ -n "$os_name" && -n "$hostname" ]]; then
+                printf '%s, hostname %s' "$os_name" "$hostname"
+            elif [[ -n "$os_name" ]]; then
+                printf '%s' "$os_name"
+            elif [[ -n "$hostname" ]]; then
+                printf 'Linux, hostname %s' "$hostname"
+            else
+                printf 'Linux'
+            fi
+            return 0
+        fi
+        if [[ -f "$base/etc/hostname" ]] || sudo -n test -f "$base/etc/hostname" 2>/dev/null; then
+            hostname=$(trim "$(read_maybe_root "$base/etc/hostname" || true)")
+            if [[ -n "$hostname" ]]; then
+                printf 'Linux, hostname %s' "$hostname"
+            else
+                printf 'Linux'
+            fi
+            return 0
+        fi
+    done
+    return 1
+}
+
+windows_hostname() {
+    local root="$1"
+    local hive="" current control
+    local candidate
+    for candidate in \
+        "$root/Windows/System32/config/SYSTEM" \
+        "$root/WINDOWS/System32/config/SYSTEM"; do
+        if [[ -f "$candidate" ]] || sudo -n test -f "$candidate" 2>/dev/null; then
+            hive="$candidate"
+            break
+        fi
+    done
+    [[ -n "$hive" ]] || return 1
+    have_cmd hivexget || return 1
+    current=$(sudo -n hivexget "$hive" '\Select' Current 2>/dev/null || hivexget "$hive" '\Select' Current 2>/dev/null || true)
+    current="${current#0x}"
+    if [[ "$current" =~ ^[0-9]+$ ]]; then
+        printf -v control 'ControlSet%03d' "$((10#$current))"
+    else
+        control="ControlSet001"
+    fi
+    trim "$(sudo -n hivexget "$hive" "\\${control}\\Control\\ComputerName\\ComputerName" ComputerName 2>/dev/null \
+        || hivexget "$hive" "\\${control}\\Control\\ComputerName\\ComputerName" ComputerName 2>/dev/null \
+        || true)"
+}
+
+mount_readonly() {
+    local device="$1"
+    local fstype="$2"
+    local target="$3"
+    if sudo -n mount -o ro "$device" "$target" 2>/dev/null; then
+        return 0
+    fi
+    if [[ "$fstype" == "ntfs" || "$fstype" == "ntfs3" ]]; then
+        sudo -n mount -t ntfs3 -o ro "$device" "$target" 2>/dev/null && return 0
+        if have_cmd ntfs-3g; then
+            sudo -n ntfs-3g -o ro "$device" "$target" 2>/dev/null && return 0
+        fi
+    fi
+    return 1
+}
+
+describe_mounted_system() {
+    local device="$1"
+    local fstype="$2"
+    local target identity hostname
+    target=$(mktemp -d)
+    if ! mount_readonly "$device" "$fstype" "$target"; then
+        rmdir "$target"
+        return 1
+    fi
+
+    identity=""
+    case "$fstype" in
+        ntfs|ntfs3)
+            if sudo -n test -d "$target/Windows/System32" 2>/dev/null || [[ -d "$target/Windows/System32" ]]; then
+                hostname=$(windows_hostname "$target" || true)
+                if [[ -n "$hostname" ]]; then
+                    identity="Windows, hostname $hostname"
+                else
+                    identity="Windows"
+                fi
+            fi
+            ;;
+        *)
+            identity=$(linux_identity "$target" || true)
+            ;;
+    esac
+
+    sudo -n umount "$target" 2>/dev/null || umount "$target" 2>/dev/null || true
+    rmdir "$target" 2>/dev/null || true
+    [[ -n "$identity" ]] || return 1
+    printf '%s' "$identity"
+}
+
+append_unique() {
+    local -n items="$1"
+    local value="$2"
+    local item
+    for item in "${items[@]}"; do
+        [[ "$item" == "$value" ]] && return 0
+    done
+    items+=("$value")
+}
+
+describe_disk_contents() {
+    local disk="$1"
+    local name type fstype
+    local -a systems=()
+    local -a fstypes=()
+    local saw_part=0
+    local identity
+
+    while read -r name type fstype; do
+        [[ "$type" == "part" || "$type" == "crypt" || "$type" == "lvm" ]] || continue
+        saw_part=1
+        [[ -n "$fstype" ]] && append_unique fstypes "$fstype"
+        case "$fstype" in
+            crypto_LUKS)
+                append_unique systems "encrypted"
+                ;;
+            BitLocker)
+                append_unique systems "BitLocker"
+                ;;
+            ntfs|ntfs3|ext2|ext3|ext4|btrfs|xfs)
+                identity=$(describe_mounted_system "$name" "$fstype" || true)
+                if [[ -n "$identity" ]]; then
+                    append_unique systems "$identity"
+                elif [[ "$fstype" == "ntfs" || "$fstype" == "ntfs3" ]]; then
+                    append_unique systems "Windows"
+                else
+                    append_unique systems "Linux"
+                fi
+                ;;
+        esac
+    done < <(lsblk -lnpo NAME,TYPE,FSTYPE "/dev/$disk")
+
+    if ((${#systems[@]} > 0)); then
+        local joined=""
+        local system
+        local has_encrypted=0
+        local has_generic_linux=0
+        local -a specific=()
+        for system in "${systems[@]}"; do
+            case "$system" in
+                encrypted) has_encrypted=1 ;;
+                Linux) has_generic_linux=1 ;;
+                *) specific+=("$system") ;;
+            esac
+        done
+        if ((${#specific[@]} > 0)); then
+            for system in "${specific[@]}"; do
+                if [[ -n "$joined" ]]; then
+                    joined+=" and "
+                fi
+                joined+="$system"
+            done
+        elif ((has_encrypted)); then
+            joined="encrypted Linux"
+        elif ((has_generic_linux)); then
+            joined="Linux"
+        fi
+        printf '%s' "$joined"
+    elif ((saw_part == 0)); then
+        printf 'empty'
+    elif ((${#fstypes[@]} > 0)); then
+        local joined=""
+        local fstype_name
+        for fstype_name in "${fstypes[@]}"; do
+            if [[ -n "$joined" ]]; then
+                joined+=", "
+            fi
+            joined+="$fstype_name"
+        done
+        printf '%s' "$joined"
+    else
+        printf 'unformatted partitions'
+    fi
+}
+
 list_disks() {
-    lsblk -dno NAME,SIZE,TYPE | awk '$3 == "disk" { print $1 " (" $2 ")" }'
+    local name size type model contents
+    while read -r name size type model; do
+        [[ "$type" == "disk" ]] || continue
+        model=$(trim "$model")
+        contents=$(describe_disk_contents "$name")
+        if [[ -n "$model" ]]; then
+            printf '%s (%s, %s): %s\n' "$name" "$size" "$model" "$contents"
+        else
+            printf '%s (%s): %s\n' "$name" "$size" "$contents"
+        fi
+    done < <(lsblk -dno NAME,SIZE,TYPE,MODEL)
 }
 
 network_status() {
