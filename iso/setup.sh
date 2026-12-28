@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PUBLIC_MODULES=(gnome common web-dev dev gaming)
+PUBLIC_MODULES=(gnome common web-dev dev gaming virtualisation)
 TEMPLATE_DIR="${TEMPLATE_DIR:-/etc/nixos/templates}"
 if [[ ! -d "$TEMPLATE_DIR" ]]; then
     TEMPLATE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/templates"

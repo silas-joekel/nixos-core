@@ -25,6 +25,7 @@
         #nixos-core.nixosModules.web-dev
         #nixos-core.nixosModules.dev
         #nixos-core.nixosModules.gaming
+        #nixos-core.nixosModules.virtualisation
 
         ({ pkgs, ... }: {
           users.users.__USER__ = {
