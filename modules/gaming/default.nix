@@ -12,6 +12,7 @@
     "steam"
     "steam-unwrapped"
     "discord"
+    "discord-unwrapped"
   ];
 
   programs.steam = {
