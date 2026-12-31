@@ -15,6 +15,11 @@
     "discord-unwrapped"
   ];
 
+  environment.sessionVariables = {
+    __GL_SHADER_DISK_CACHE_SIZE = "10737418240"; # 10 GB in bytes
+    __GL_SHADER_DISK_CACHE_SKIP_CLEANUP = "1";
+  };
+
   programs.steam = {
     enable = true;
     remotePlay.openFirewall = true; # Port for Steam Remote Play
