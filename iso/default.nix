@@ -24,6 +24,14 @@ let
     ];
     text = builtins.readFile ./setup.sh;
   };
+  installerSession = pkgs.writeShellApplication {
+    name = "installer-session";
+    runtimeInputs = [
+      pkgs.wlr-randr
+      installerWizard
+    ];
+    text = builtins.readFile ./installer-session.sh;
+  };
   installerWizard = pkgs.stdenv.mkDerivation {
     pname = "installer-wizard";
     version = "1";
@@ -66,6 +74,7 @@ in
     pkgs.foot
     pkgs.networkmanager
     pkgs.cage
+    pkgs.wlr-randr
     pkgs.fontconfig
   ];
 
@@ -86,7 +95,7 @@ in
   services.cage = {
     enable = true;
     user = "nixos";
-    program = "${installerWizard}/bin/installer-wizard";
+    program = "${installerSession}/bin/installer-session";
     extraArguments = [ "-s" ];
     environment = {
       XKB_DEFAULT_LAYOUT = "de";
